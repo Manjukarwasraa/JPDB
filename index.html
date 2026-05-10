@@ -1,0 +1,273 @@
+# Student Enrollment Form using JsonPowerDB
+
+## Step 1: Create `index.html`
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Enrollment Form</title>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="http://login2explore.com/jpdb/resources/js/0.0.3/jpdb-commons.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            width: 450px;
+            margin: 50px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin-right: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #saveBtn {
+            background-color: green;
+            color: white;
+        }
+
+        #updateBtn {
+            background-color: orange;
+            color: white;
+        }
+
+        #resetBtn {
+            background-color: red;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Student Enrollment Form</h2>
+
+    <label>Roll No</label>
+    <input type="text" id="rollNo" onchange="getStudent()">
+
+    <label>Full Name</label>
+    <input type="text" id="fullName" disabled>
+
+    <label>Class</label>
+    <input type="text" id="studentClass" disabled>
+
+    <label>Birth Date</label>
+    <input type="date" id="birthDate" disabled>
+
+    <label>Address</label>
+    <input type="text" id="address" disabled>
+
+    <label>Enrollment Date</label>
+    <input type="date" id="enrollmentDate" disabled>
+
+    <button id="saveBtn" onclick="saveData()" disabled>Save</button>
+    <button id="updateBtn" onclick="updateData()" disabled>Update</button>
+    <button id="resetBtn" onclick="resetForm()" disabled>Reset</button>
+</div>
+
+<script>
+
+    const connToken = "90935225|-31949242636480908|90958379";
+    const dbName = "SCHOOL-DB";
+    const relName = "STUDENT-TABLE";
+    const baseURL = "http://api.login2explore.com:5577";
+
+    resetForm();
+
+    function enableFields() {
+        $("#fullName").prop("disabled", false);
+        $("#studentClass").prop("disabled", false);
+        $("#birthDate").prop("disabled", false);
+        $("#address").prop("disabled", false);
+        $("#enrollmentDate").prop("disabled", false);
+        $("#resetBtn").prop("disabled", false);
+    }
+
+    function resetForm() {
+        $("#rollNo").val("");
+        $("#fullName").val("");
+        $("#studentClass").val("");
+        $("#birthDate").val("");
+        $("#address").val("");
+        $("#enrollmentDate").val("");
+
+        $("#rollNo").prop("disabled", false);
+        $("#fullName").prop("disabled", true);
+        $("#studentClass").prop("disabled", true);
+        $("#birthDate").prop("disabled", true);
+        $("#address").prop("disabled", true);
+        $("#enrollmentDate").prop("disabled", true);
+
+        $("#saveBtn").prop("disabled", true);
+        $("#updateBtn").prop("disabled", true);
+        $("#resetBtn").prop("disabled", true);
+
+        $("#rollNo").focus();
+    }
+
+    function validateData() {
+        let rollNo = $("#rollNo").val();
+        let fullName = $("#fullName").val();
+        let studentClass = $("#studentClass").val();
+        let birthDate = $("#birthDate").val();
+        let address = $("#address").val();
+        let enrollmentDate = $("#enrollmentDate").val();
+
+        if (rollNo === "" || fullName === "" || studentClass === "" ||
+            birthDate === "" || address === "" || enrollmentDate === "") {
+            alert("All fields are required!");
+            return "";
+        }
+
+        let jsonStrObj = {
+            Roll_No: rollNo,
+            Full_Name: fullName,
+            Class: studentClass,
+            Birth_Date: birthDate,
+            Address: address,
+            Enrollment_Date: enrollmentDate
+        };
+
+        return JSON.stringify(jsonStrObj);
+    }
+
+    function getStudent() {
+        let rollNo = $("#rollNo").val();
+
+        if (rollNo === "") {
+            alert("Enter Roll Number");
+            return;
+        }
+
+        let getRequest = createGET_BY_KEYRequest(
+            connToken,
+            dbName,
+            relName,
+            JSON.stringify({ Roll_No: rollNo })
+        );
+
+        jQuery.ajaxSetup({async:false});
+        let resultObj = executeCommandAtGivenBaseUrl(
+            getRequest,
+            baseURL,
+            "/api/irl"
+        );
+        jQuery.ajaxSetup({async:true});
+
+        if (resultObj.status === 400) {
+            enableFields();
+            $("#saveBtn").prop("disabled", false);
+            $("#fullName").focus();
+        }
+        else if (resultObj.status === 200) {
+            let data = JSON.parse(resultObj.data).record;
+
+            $("#fullName").val(data.Full_Name);
+            $("#studentClass").val(data.Class);
+            $("#birthDate").val(data.Birth_Date);
+            $("#address").val(data.Address);
+            $("#enrollmentDate").val(data.Enrollment_Date);
+
+            enableFields();
+
+            $("#rollNo").prop("disabled", true);
+            $("#updateBtn").prop("disabled", false);
+        }
+    }
+
+    function saveData() {
+
+        let jsonStr = validateData();
+
+        if (jsonStr === "") {
+            return;
+        }
+
+        let putRequest = createPUTRequest(
+            connToken,
+            jsonStr,
+            dbName,
+            relName
+        );
+
+        jQuery.ajaxSetup({async:false});
+        let resultObj = executeCommandAtGivenBaseUrl(
+            putRequest,
+            baseURL,
+            "/api/iml"
+        );
+        jQuery.ajaxSetup({async:true});
+
+        alert("Data Saved Successfully");
+
+        resetForm();
+    }
+
+    function updateData() {
+
+        let jsonStr = validateData();
+
+        if (jsonStr === "") {
+            return;
+        }
+
+        let updateRequest = createUPDATERecordRequest(
+            connToken,
+            jsonStr,
+            dbName,
+            relName,
+            JSON.stringify({ Roll_No: $("#rollNo").val() })
+        );
+
+        jQuery.ajaxSetup({async:false});
+        let resultObj = executeCommandAtGivenBaseUrl(
+            updateRequest,
+            baseURL,
+            "/api/iml"
+        );
+        jQuery.ajaxSetup({async:true});
+
+        alert("Data Updated Successfully");
+
+        resetForm();
+    }
+
+</script>
+
+</body>
+</html>
